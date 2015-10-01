@@ -17,7 +17,7 @@ julia> A = rand(5_000_000);
 
 julia> D = DataArray(A);
 
-julia> function f(D)
+julia> function f(D::AbstractArray)
            x = 0.0
            for i in eachindex(D)
                x += D[i]
@@ -54,23 +54,25 @@ julia> using NullableArrays
 
 julia> X = NullableArray(A);
 
-julia> function g(D)
+julia> function f(X::NullableArray)
            x = Nullable(0.0)
-           for i in eachindex(D)
-               x += D[i]
+           for i in eachindex(X)
+               x += X[i]
            end
            x
        end
-g (generic function with 1 method)
+f (generic function with 1 method)
 
-julia> g(X);
+julia> f(X);
 
-julia> @time g(X)
+julia> @time f(X)
   0.009812 seconds (5 allocations: 192 bytes)
 Nullable(2.500102419334644e6) 
 ```
 
-As can be seen, naively looping over a `NullableArray` is on the same order of magnitude as naively looping over a regular `Array` in terms of both time elapsed and memory allocated.
+As can be seen, naively looping over a `NullableArray` is on the same order of magnitude as naively looping over a regular `Array` in terms of both time elapsed and memory allocated. Below is a set of plots that visualize the results of running 20 benchmark samples of `f` over both `NullableArray` and `DataArray` arguments each consisting of 5,000,000 random `Float64` values and containing either zero null entries or approximately half randomly chosen null entries.
+
+
 
 Of course, it is possible to bring the performance of such a loop over a `DataArray` up to par with that of a loop over an `Array`. But such optimizations generally introduce additional complexity that oughtn’t to be required to achieve acceptable performance in such a simple task. Considerably more complex code can be required to achieve performance in more involved implementations, such as that of `broadcast!`. We intend for `NullableArray`s to to perform well under involved tasks involving missing data while requiring as little interaction with `NullableArray` internals as possible. This includes allowing users to leverage extant implementations without sacrificing performance. Consider for instance the results of relying on Base’s implementation of `broadcast!` for `DataArray` and `NullableArray` arguments (i.e., having omitted the respective `src/broadcast.jl` from each package’s source code):
 
